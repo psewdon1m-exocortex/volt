@@ -24,14 +24,17 @@ jobs:
           node-version: "24"
           cache: npm
       - name: Tests, typecheck, build and dependency audit
-        run: npm ci --ignore-scripts && npm audit --omit=dev --audit-level=high && npm run check
+        run: |
+          npm ci --ignore-scripts
+          python3 scripts/known-problems-gate.py --record security --command npm audit --omit=dev --audit-level=high
+          python3 scripts/known-problems-gate.py --record unit --command npm run check
       - name: Syntax and release contract checks
         shell: bash
         run: |
           set -euo pipefail
           find server scripts tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
           sh -n install.sh
-          sh -n scripts/bootstrap.sh
+          python3 scripts/known-problems-gate.py --record bootstrap --command sh -n scripts/bootstrap.sh
           bash -n scripts/build-release.sh
           rm -rf release-artifacts-ci
           updater_bundle="$RUNNER_TEMP/volt-ci-updater/updater"
@@ -80,7 +83,7 @@ jobs:
             -e 's|^UPDATER_SOCKET_GID=.*|UPDATER_SOCKET_GID=1002|' \
             -e 's|^UPDATER_CONTROL_TOKEN=.*|UPDATER_CONTROL_TOKEN=ci-updater-control-token-32-characters|' \
             .ci.env
-          docker compose --env-file .ci.env -f compose.production.yaml config --quiet
+          python3 scripts/known-problems-gate.py --record compose --command docker compose --env-file .ci.env -f compose.production.yaml config --quiet
           ! docker compose --env-file .ci.env -f compose.production.yaml config | grep -q 'CHANGE_ME'
       - name: Build exact container candidate
         run: docker build --tag exocortex-volt-ci:${{ github.sha }} .
@@ -106,6 +109,17 @@ jobs:
           done
           docker logs volt-ci-smoke
           exit 1
+      - name: Validate Part 12 catalog and retain executed checks
+        run: python3 scripts/known-problems-gate.py --phase structure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: volt-policy-${{ github.sha }}
+          path: |
+            .release-evidence/
+            known-problems-report.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
 
   pre-push-gate:
     needs: verify

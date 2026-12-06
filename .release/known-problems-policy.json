@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "service": "volt",
+  "catalog_revision": "277924c1f1d089625302c7ff2334def123d09c98",
+  "catalog_sha256": "7f356b724df80444c5cd00c15bd808046f4f5667afa2cabf87cf1acd196c86a9",
+  "remote_path": "PART_12_KNOWN_DEPLOYMENT_AND_OPERATIONS_PROBLEMS.md",
+  "active_ids": 118,
+  "case_defaults": {
+    "REL": ["package", "candidate"],
+    "BST": ["bootstrap", "compose", "unit"],
+    "TRUST": ["security", "bootstrap", "unit"],
+    "PERM": ["compose", "package", "candidate"],
+    "CTR": ["compose", "candidate"],
+    "NET": ["compose", "unit"],
+    "HLT": ["unit", "candidate"],
+    "INT": ["unit", "helpers"],
+    "DATA": ["unit", "package"],
+    "OPS": ["unit", "bootstrap", "candidate"]
+  },
+  "case_overrides": {
+    "REL-08": ["helpers", "package", "candidate"],
+    "REL-12": ["helpers", "package"],
+    "BST-03": ["bootstrap", "unit", "package"],
+    "BST-13": ["unit", "candidate"],
+    "PERM-08": ["helpers", "package", "compose"],
+    "PERM-09": ["helpers", "package"],
+    "PERM-10": ["helpers", "package", "compose"],
+    "PERM-12": ["helpers", "compose", "candidate"],
+    "CTR-08": ["helpers", "compose", "unit"],
+    "CTR-09": ["helpers", "package"],
+    "CTR-10": ["package", "compose", "unit"],
+    "NET-13": ["unit", "candidate"],
+    "DATA-06": ["unit", "candidate"],
+    "DATA-08": ["helpers", "unit", "package"]
+  },
+  "final_checks": ["REL-03", "REL-06", "REL-09", "REL-11", "TRUST-06"],
+  "not_applicable": {
+    "TRUST-02": {
+      "reason": "Volt talks to the local backup agent over its Unix socket and ships no SSH or SFTP client. Host-key enrollment belongs to Saturn and its storage administrator.",
+      "paths": ["server/neptune-client.js", "compose.production.yaml"]
+    },
+    "PERM-04": {
+      "reason": "Volt mounts host daemon sockets read-only and is never the creating process in those shared directories. Its vault files are confined to its own data directory.",
+      "paths": ["compose.production.yaml", "server/store.js"]
+    },
+    "PERM-11": {
+      "reason": "The reported Kernel project-directory write failure occurs in the Servitor transaction supervisor; the Volt release has no access to the Kernel project.",
+      "paths": ["compose.production.yaml", "server/updater-client.js"]
+    },
+    "PERM-13": {
+      "reason": "Volt runs under Docker Compose. It does not write service-specific systemd or journald drop-ins; its logging settings belong to the Compose artifact.",
+      "paths": ["compose.production.yaml", "install.sh"]
+    },
+    "HLT-07": {
+      "reason": "Remote backup storage and the exact remote canary credential are handled by Saturn and the backup agent. Volt does not probe or upload to the storage backend.",
+      "paths": ["server/neptune-client.js", "compose.production.yaml"]
+    },
+    "INT-04": {
+      "reason": "Volt consumes typed dual enrollment and holds scoped settings. Only Saturn owns the persistent project/server uniqueness and remote mirror namespace.",
+      "paths": ["server/neptune-client.js", "tests/api.test.js"]
+    },
+    "INT-09": {
+      "reason": "The Volt operator UI has no chat gateway, provider command menu or reply keyboard, and issues no conversational gateway prefixes.",
+      "paths": ["src/App.tsx", "server/app.js"]
+    },
+    "INT-10": {
+      "reason": "Volt exposes browser and authenticated local APIs. It does not register external-provider webhooks or advertise callback URL state to providers.",
+      "paths": ["server/app.js", "nginx.security.conf"]
+    },
+    "INT-11": {
+      "reason": "The Volt package does not receive provider webhook events and owns no external webhook queue, repository routing or provider tenant filters.",
+      "paths": ["server/app.js", "nginx.security.conf"]
+    },
+    "DATA-02": {
+      "reason": "The Volt operator import accepts a bounded local vault archive and restores it into its local vault. It does not spool uploads for remote object storage.",
+      "paths": ["server/app.js", "server/backup.js"]
+    },
+    "DATA-03": {
+      "reason": "Remote resumable upload reservations and transient remote objects are managed by Saturn and the host helper. Volt only supplies its local vault export.",
+      "paths": ["server/backup.js", "server/neptune-client.js"]
+    },
+    "DATA-04": {
+      "reason": "Volt has no remote archive finalization API or remote success response. The local vault export is supplied to the backup agent, which owns the durable remote receipt.",
+      "paths": ["server/backup.js", "server/neptune-client.js"]
+    },
+    "DATA-05": {
+      "reason": "No remote storage credential is configured in the Volt deployment. The storage-owner service performs remote write, read and delete independently of Volt.",
+      "paths": ["compose.production.yaml", "server/neptune-client.js"]
+    },
+    "DATA-07": {
+      "reason": "Volt exports one local logical vault. Saturn assigns remote per-project storage namespaces and Volt does not write into a shared remote root.",
+      "paths": ["server/backup.js", "server/neptune-client.js"]
+    },
+    "DATA-10": {
+      "reason": "Failure domain independence is a deployment property of the storage chosen by the Saturn operator. Volt makes no assertion about the placement of remote backups.",
+      "paths": ["server/neptune-client.js", "DEPLOYMENT_READINESS.md"]
+    },
+    "DATA-11": {
+      "reason": "Volt serializes one private vault, with no local directory walker or remote path reconciliation. Mirror normalization belongs to the host backup worker and Saturn.",
+      "paths": ["server/backup.js", "server/neptune-client.js"]
+    },
+    "OPS-07": {
+      "reason": "There is no provider-signed webhook callback in Volt. Operator and local agent methods are exercised by direct typed HTTP calls in the service tests.",
+      "paths": ["server/app.js", "tests/api.test.js"]
+    }
+  }
+}

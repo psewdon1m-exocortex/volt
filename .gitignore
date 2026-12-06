@@ -13,6 +13,8 @@ data/*.zip
 coverage/
 playwright-report/
 test-results/
+.release-evidence/
+known-problems-report.json
 *.log
 .tmp/
 .DS_Store

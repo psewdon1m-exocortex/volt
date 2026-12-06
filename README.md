@@ -21,10 +21,9 @@ Every area requires `PASS` evidence or a reasoned `N/A`.
 Before a service-qualified release is finalized, evaluate every active ID in
 [Part 12](https://github.com/psewdon1m-exocortex/general/blob/main/PART_12_KNOWN_DEPLOYMENT_AND_OPERATIONS_PROBLEMS.md) against the exact candidate. Retain
 `known-problems-report.json` bound to the service revision, qualified tag,
-immutable central-documentation revision and catalog digest. Missing, stale,
-failed, unknown or unsupported `N/A` evidence blocks publication. This is a
-normative release requirement; until the repository workflow generates and
-enforces that report, the release pipeline remains an implementation gap.
+immutable central-documentation revision and catalog digest. The release gate
+checks source, package and candidate receipts before signing, then verifies
+staged downloads and their signatures before promoting the stable release.
 
 Volt — локальное зашифрованное хранилище Exocortex и единственный источник значений
 для ссылок `volt://<entry-id>/<value-position>` в Kernel Register.
