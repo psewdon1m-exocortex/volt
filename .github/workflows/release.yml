@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          updater_version="$(tr -d '[:space:]' < .release/updater.version)"
+          updater_version="$(tr -d '[:space:]' < .release/servitor.version)"
           mkdir -p .release-inputs
           servitor_tag="$(tr -d '[:space:]' < .release/servitor.tag)"
           [[ "$servitor_tag" == "servitor-v$updater_version" || "$servitor_tag" == "updater-v$updater_version" ]]
@@ -74,7 +74,7 @@ jobs:
             --pattern "updater-${updater_version}-install.tar.gz" \
             --pattern "updater-${updater_version}-install.tar.gz.sha256"
           (cd .release-inputs && sha256sum -c "updater-${updater_version}-install.tar.gz.sha256")
-          printf '%s  %s\n' "$(tr -d '[:space:]' < .release/updater.sha256)" "updater-${updater_version}-install.tar.gz" > .release-inputs/updater-pinned.sha256
+          printf '%s  %s\n' "$(tr -d '[:space:]' < .release/servitor.sha256)" "updater-${updater_version}-install.tar.gz" > .release-inputs/updater-pinned.sha256
           (cd .release-inputs && sha256sum -c updater-pinned.sha256)
           tar -xzf ".release-inputs/updater-${updater_version}-install.tar.gz" -C .release-inputs
           python3 scripts/known-problems-gate.py --record helpers --command bash scripts/fetch-host-helpers.sh neptune
@@ -137,7 +137,7 @@ jobs:
           IMAGE_REFERENCE: ${{ steps.release.outputs.image }}
           IMAGE_DIGEST: ${{ steps.candidate.outputs.digest }}
         run: |
-          updater_version="$(tr -d '[:space:]' < .release/updater.version)"
+          updater_version="$(tr -d '[:space:]' < .release/servitor.version)"
           UPDATER_BUNDLE_DIR="$PWD/.release-inputs/updater" \
           UPDATER_BUNDLE_VERSION="$updater_version" \
             bash scripts/build-release.sh "${{ steps.release.outputs.version }}"
@@ -229,4 +229,4 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" release-artifacts/known-problems-report.json
           docker buildx imagetools create --tag "$IMAGE:$VERSION" --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
           test "$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{.Manifest.Digest}}')" = "$DIGEST"
-          gh release edit "$GITHUB_REF_NAME" --prerelease=false --latest=false
+          gh release edit "$GITHUB_REF_NAME" --prerelease=false --latest=true

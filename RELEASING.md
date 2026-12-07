@@ -17,7 +17,7 @@ invokes verification-only CI and must not publish or mutate a release; only
 > protected release workflow.
 
 1. Update `package.json` and `package-lock.json` to the same semantic version.
-2. Keep `.release/updater.version` pinned to an existing checksummed Updater
+2. Keep `.release/servitor.version` pinned to an existing checksummed Updater
    release.
 3. Ensure Kernel Register resolves `repositories.volt.url` to this repository and
    `repositories.updater.url` to the Updater repository.

@@ -57,7 +57,7 @@ jobs:
           printf '{}\n' > "$helper_dir/neptune-linux-release-linux-x64.json"
           printf '{}\n' > "$helper_dir/neptune-linux-release-linux-x64.json.sig.json"
           : > "$helper_dir/neptune-linux-${helper_version}-linux-x64.tar.gz"
-          updater_version="$(tr -d '[:space:]' < .release/updater.version)"
+          updater_version="$(tr -d '[:space:]' < .release/servitor.version)"
           repository="$GITHUB_REPOSITORY"
           GITHUB_REPOSITORY="$repository" \
             IMAGE_REFERENCE="ghcr.io/${repository,,}" \
