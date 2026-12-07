@@ -32,7 +32,7 @@ function request(socketPath, token, route, body, timeout, method = "POST") {
     call.on("timeout", () => call.destroy(new Error("Updater request timed out")));
     call.on("error", (error) => {
       const unavailable = ["ENOENT", "ECONNREFUSED", "EACCES"].includes(error?.code);
-      reject(Object.assign(new Error(unavailable ? "Updater is not installed or is unavailable on this VPS" : error.message), { status: unavailable ? 503 : 502 }));
+      reject(Object.assign(new Error(unavailable ? "Servitor is unavailable on this host" : error.message), { status: unavailable ? 503 : 502 }));
     });
     if (payload) call.write(payload);
     call.end();

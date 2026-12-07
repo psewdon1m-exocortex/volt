@@ -535,13 +535,13 @@ export function createApp({
     } catch (error) { next(error); }
   });
   app.get("/api/v1/update/status", async (_request, response) => {
-    let updater = { reachable: false, version: null, error: "Local Updater is not configured" };
+    let updater = { reachable: false, version: null, error: "Local Servitor is not configured" };
     if (updaterClient) {
       try {
         const status = await updaterClient.status();
         updater = { reachable: true, version: status.version ?? null, error: null };
       } catch (error) {
-        updater = { reachable: false, version: null, error: error instanceof Error ? error.message : "Local Updater is unavailable" };
+        updater = { reachable: false, version: null, error: error instanceof Error ? error.message : "Local Servitor is unavailable" };
       }
     }
     response.json({
@@ -561,21 +561,21 @@ export function createApp({
     }
   });
   app.post("/api/v1/update/updater/check", requireSameOrigin, async (_request, response, next) => {
-    response.status(403).json({ error: "Check Updater releases with sudo updater tui on the host" });
+    response.status(403).json({ error: "Check Servitor releases with sudo servitor tui on the host" });
   });
 
   app.post("/api/v1/update/updater/install", requireSameOrigin, async (_request, response, next) => {
-    response.status(403).json({ error: "Update Updater with sudo updater tui on the host" });
+    response.status(403).json({ error: "Update Servitor with sudo servitor tui on the host" });
   });
   mountUpdateFlow(app, { prefix: "/api/v1/update-flow", service: "volt", authorize: requireOperator, mutation: [requireSameOrigin],
     headId: process.env.UPDATER_HEAD_ID || process.env.UPDATER_REGISTERED_HEAD_ID || "volt", token: () => updaterControlToken,
-    client: updaterClient ?? { status: async () => { throw domainError(503, "UPDATER_UNAVAILABLE", "Updater is not configured"); } },
+    client: updaterClient ?? { status: async () => { throw domainError(503, "UPDATER_UNAVAILABLE", "Servitor is not configured"); } },
     buildBackup: async () => ({ archive: Buffer.from(await currentBackup()), filename: `volt-${new Date().toISOString().replaceAll(":", "-")}.zip` }),
   });
   app.post("/api/v1/update/install", requireSameOrigin, (_req, res) => res.status(426).json({error: "Use the Updates dialog to save and return the same pre-update ZIP"}));
   app.get("/api/v1/update/jobs/:jobId", async (request, response, next) => {
     try {
-      if (!updaterClient) throw domainError(503, "UPDATER_NOT_CONFIGURED", "Updater is not configured");
+      if (!updaterClient) throw domainError(503, "UPDATER_NOT_CONFIGURED", "Servitor is not configured");
       const jobId = String(request.params.jobId ?? "");
       if (!/^[A-Za-z0-9-]{1,80}$/.test(jobId)) throw domainError(400, "UPDATE_JOB_INVALID", "Update job ID is invalid");
       response.json(await updaterClient.job(jobId));
@@ -583,7 +583,7 @@ export function createApp({
   });
   app.post("/api/v1/update/jobs/:jobId/rollback", requireSameOrigin, async (request, response, next) => {
     try {
-      if (!updaterClient) throw domainError(503, "UPDATER_NOT_CONFIGURED", "Updater is not configured");
+      if (!updaterClient) throw domainError(503, "UPDATER_NOT_CONFIGURED", "Servitor is not configured");
       const jobId = String(request.params.jobId ?? "");
       if (!/^[A-Za-z0-9-]{1,80}$/.test(jobId)) throw domainError(400, "UPDATE_JOB_INVALID", "Update job ID is invalid");
       response.status(202).json(await updaterClient.rollback(jobId));
@@ -703,7 +703,7 @@ export function createApp({
 
   app.get("/api/v1/neptune/status", async (_request, response, next) => {
     try {
-      if (!neptuneClient) throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Neptune is not configured");
+      if (!neptuneClient) throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "The backup worker is not configured");
       response.json(await neptuneClient.status());
     } catch (error) { next(error); }
   });
@@ -718,7 +718,7 @@ export function createApp({
     try {
       const code = String(request.body?.enrollment_code ?? "").trim();
       if (!/^[A-Za-z0-9_-]{32}$/.test(code)) throw domainError(400, "NEPTUNE_CODE_INVALID", "Enter a valid 32-character Saturn setup code");
-      if (!updaterClient) throw domainError(503, "UPDATER_NOT_CONFIGURED", "Updater is not configured");
+      if (!updaterClient) throw domainError(503, "UPDATER_NOT_CONFIGURED", "Servitor is not configured");
       const job = await updaterClient.initializeNeptune(code, neptuneExportUrl, request.body?.request_id);
       store.audit({ actor: "operator", action: "neptune.initialize", target: String(job.id ?? "accepted") });
       response.status(202).json(job);
@@ -726,7 +726,7 @@ export function createApp({
   });
   app.get("/api/v1/neptune/initializations/:jobId", async (request, response, next) => {
     try {
-      if (!updaterClient) throw domainError(503, "UPDATER_NOT_CONFIGURED", "Updater is not configured");
+      if (!updaterClient) throw domainError(503, "UPDATER_NOT_CONFIGURED", "Servitor is not configured");
       const jobId = String(request.params.jobId ?? "");
       if (!/^neptune-[0-9]+-[a-f0-9]{16}$/.test(jobId)) throw domainError(400, "NEPTUNE_JOB_INVALID", "Neptune initialization job ID is invalid");
       response.json(await updaterClient.neptuneInitialization(jobId));
@@ -739,18 +739,18 @@ export function createApp({
     res.status(426).json({ message: "Use the scoped policy run endpoint with a stable request ID" });
   });
   app.post("/api/v1/neptune/update/check", requireSameOrigin, (_request, response) => {
-    response.status(403).json({ message: "Check Neptune releases with sudo updater tui on the host" });
+    response.status(403).json({ message: "Check backup worker releases with sudo servitor tui on the host" });
   });
   app.post("/api/v1/neptune/unlink", requireSameOrigin, async (request, response, next) => {
     try {
-      if (!updaterClient) throw domainError(503, "UPDATER_NOT_CONFIGURED", "Updater is not configured");
+      if (!updaterClient) throw domainError(503, "UPDATER_NOT_CONFIGURED", "Servitor is not configured");
       const job = await updaterClient.unlinkNeptune(request.body?.request_id);
       store.audit({ actor: "operator", action: "neptune.unlink", target: String(job.id ?? "accepted") });
       response.status(202).json(job);
     } catch (error) { next(error); }
   });
   app.post("/api/v1/neptune/update/install", requireSameOrigin, (_request, response) => {
-    response.status(403).json({ message: "Update Neptune with sudo updater tui on the host" });
+    response.status(403).json({ message: "Update the backup worker with sudo servitor tui on the host" });
   });
 
   app.get("/api/v1/vault-file", (_request, response, next) => {

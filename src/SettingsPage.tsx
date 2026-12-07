@@ -104,8 +104,8 @@ export function SettingsPage({ settings, onSettings, onLocked, toast }: { settin
   function closeRestore() { setRestoreOpen(false); setInspection(null); setRestoreFile(null); setRestorePhrase(""); setRestoreKey(""); }
   function closeVaultRestore() { setVaultRestoreOpen(false); setVaultInspection(null); setVaultRestoreFile(null); setVaultRestorePhrase(""); setVaultRestoreKey(""); }
   const initializeNeptune = () => openAgentInitialization({
-    component: "Neptune", service: "volt",
-    description: "Connect this service to the local Neptune agent. An existing agent is reused.",
+    component: "Servitor Backup", service: "volt",
+    description: "Connect this service to the local Servitor backup worker. An existing agent is reused.",
     profile: "Required pipelines: recovery ZIP and personal.volt mirror. Each keeps its own schedule.",
     codeLabel: "Dual-pipeline setup code",
     initialize: input => api.initializeNeptune(input.enrollment_code || "", input.request_id),
@@ -126,16 +126,16 @@ export function SettingsPage({ settings, onSettings, onLocked, toast }: { settin
 
   const unlinkNeptune = async () => {
     if (!(["linked", "unlinking"].includes(neptune?.state ?? "")) || !await confirmAgentAction({
-      title: "Unlink Neptune agent", confirmLabel: "Unlink agent",
-      message: "Automatic ZIP and personal.volt backups will stop. Saved data remains in Saturn. Other services and the shared Neptune agent stay connected. Volt will need a new setup code to link again.",
+      title: "Disconnect backup worker", confirmLabel: "Unlink agent",
+      message: "Automatic ZIP and personal.volt backups will stop. Saved data remains in Saturn. Other services and the shared backup worker stay connected. Volt will need a new setup code to link again.",
     })) return;
     setBusy("neptune-unlink");
     try {
       const accepted = await api.unlinkNeptune();
       for (let attempt = 0; attempt < 600; attempt += 1) {
         const job = await api.updateJob(accepted.id);
-        if (job.state === "COMPLETED") { setNeptune(await api.neptuneAvailability()); toast("Volt unlinked from Neptune. Automatic backups are off."); return; }
-        if (job.state === "FAILED") throw new Error(job.message || "Neptune unlink failed");
+        if (job.state === "COMPLETED") { setNeptune(await api.neptuneAvailability()); toast("Volt disconnected from the backup worker. Automatic backups are off."); return; }
+        if (job.state === "FAILED") throw new Error(job.message || "Backup disconnection failed");
         await new Promise(resolve => setTimeout(resolve, 1500));
       }
       throw new Error("Neptune is still finishing an accepted backup. Check its status before retrying.");
@@ -326,10 +326,10 @@ export function SettingsPage({ settings, onSettings, onLocked, toast }: { settin
     backup: { title: "Backup", eyebrow: "BACKUP", description: "Portable container, ZIP snapshot, and Neptune.", content: <div className="backup-content">
       <SettingGroup title="Manual snapshot" description="The logical snapshot contains entries, revisions, and settings, but not server device keys."><div className="button-row"><button className="button secondary reference-action" disabled={!!busy} onClick={() => getFile("backup")}><Icon name="download" />Create and download snapshot</button><button className="button secondary portable-vault-action" disabled={!!busy} onClick={() => getFile("vault")}><Icon name="download" />Download personal.volt</button></div></SettingGroup>
       <SettingGroup className="backup-neptune-group" title="Automatic backup to Saturn" description="Neptune exports the standard ZIP and delivers the dedicated vault mirror independently.">
-        <StatusRow label="Local Neptune agent:" text={!neptune ? "Checking" : neptune.state === "linked" ? "Linked" : neptune.state === "unlinking" ? "Unlinking" : neptune.state === "unlinked" ? "Not linked" : neptune.state === "authorization_failed" ? "Authorization failed" : neptune.linked ? "Unavailable · last known linked" : "Unavailable · installation unknown"} ok={neptune?.state === "linked"} />
+        <StatusRow label="Servitor backup worker:" text={!neptune ? "Checking" : neptune.state === "linked" ? "Linked" : neptune.state === "unlinking" ? "Unlinking" : neptune.state === "unlinked" ? "Not linked" : neptune.state === "authorization_failed" ? "Authorization failed" : neptune.linked ? "Unavailable · last known linked" : "Unavailable · installation unknown"} ok={neptune?.state === "linked"} />
         <BackupPolicyPanel service="volt" base="/api/v1/neptune/policy" />
-        {neptune?.state === "linked" || neptune?.linked === true ? <button className="button secondary reference-action backup-unlink-action" type="button" disabled={!!busy || !["linked", "unlinking"].includes(neptune?.state ?? "")} onClick={() => void unlinkNeptune()}>{busy === "neptune-unlink" ? "Unlinking Neptune…" : neptune?.state === "unlinking" ? "Retry Neptune unlink" : "Unlink Neptune agent"}</button>
-          : <button className="button secondary reference-action backup-link-action" type="button" disabled={!neptune || neptune.state === "unavailable" && neptune.linked !== false} onClick={initializeNeptune}>{neptune?.state === "authorization_failed" ? "Repair Neptune connection" : "Link Neptune agent"}</button>}
+        {neptune?.state === "linked" || neptune?.linked === true ? <button className="button secondary reference-action backup-unlink-action" type="button" disabled={!!busy || !["linked", "unlinking"].includes(neptune?.state ?? "")} onClick={() => void unlinkNeptune()}>{busy === "neptune-unlink" ? "Disconnecting backup worker…" : neptune?.state === "unlinking" ? "Retry backup disconnection" : "Disconnect backup worker"}</button>
+          : <button className="button secondary reference-action backup-link-action" type="button" disabled={!neptune || neptune.state === "unavailable" && neptune.linked !== false} onClick={initializeNeptune}>{neptune?.state === "authorization_failed" ? "Repair Neptune connection" : "Connect backup worker"}</button>}
         </SettingGroup>
       <SettingGroup className="backup-restore-group" title="Restore local backup" description="Choose a logical ZIP snapshot or a portable personal.volt. The selected file is verified before replacement."><div className="restore-action-grid"><button className="button secondary" disabled={!!busy} onClick={() => setRestoreOpen(true)}>Restore ZIP snapshot</button><button className="button secondary" disabled={!!busy} onClick={() => setVaultRestoreOpen(true)}>Restore personal.volt</button></div></SettingGroup>
     </div> },

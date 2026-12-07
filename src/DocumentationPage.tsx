@@ -139,11 +139,11 @@ const articles: DocumentationArticle[] = [
     group: "Maintain",
     title: "Backup and restore",
     summary: "Export portable data, create logical recovery archives, and restore verified state.",
-    keywords: "backup restore ZIP personal.volt download Neptune mirror RESTORE recovery",
+    keywords: "backup restore ZIP personal.volt download Servitor mirror RESTORE recovery",
     sections: [
       { title: "Two recovery artifacts", table: { headings: ["Artifact", "Purpose"], rows: [["personal.volt", "Portable encrypted vault opened with its exact Access Key."], ["Volt backup ZIP", "Validated logical state, encrypted revisions, settings, audit data, and a portable snapshot for replace restore."]] } },
       { title: "Replace restore", paragraphs: ["Choose either a trusted ZIP snapshot or personal.volt, review its metadata, provide the Access Key that opens the selected artifact, and enter RESTORE. A successful restore replaces local entries, revisions, settings, and audit events and closes sessions. Restoring personal.volt keeps the current server Access Key and service tokens."], bullets: ["Failed inspection, unlock, or validation leaves the current state unchanged.", "Create a separate current backup before replacing state.", "Neptune can receive both scheduled ZIP backups and a personal.volt mirror."] },
-      { title: "Pre-update protection", paragraphs: ["Before Volt asks the local Updater to apply a release, it builds a complete ZIP containing encrypted logical state and personal.volt. The archive is checksummed, transferred with the update request, verified before replacement, and retained by Updater for automatic rollback."], note: "If backup creation or transfer fails, Volt does not start the service update." },
+      { title: "Pre-update protection", paragraphs: ["Before Volt asks the local Servitor service to apply a release, it builds a complete ZIP containing encrypted logical state and personal.volt. The archive is checksummed, transferred with the update request, verified before replacement, and retained by Updater for automatic rollback."], note: "If backup creation or transfer fails, Volt does not start the service update." },
     ],
   },
   {
