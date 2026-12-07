@@ -86,7 +86,7 @@ export function mountBackupPolicy(root, options) {
       interval.append(node("span", "Interval in hours"), input);
       controls.append(toggle, interval);
       root.append(controls);
-      root.append(node("p", loading ? "Loading backup policy…" : "Backup policy is unavailable. Initialize Neptune or update it to a compatible version."), error,
+      root.append(node("p", loading ? "Loading backup policy…" : "Backup policy is unavailable. Connect the backup worker or update Servitor to a compatible version."), error,
         action("Retry policy status", refresh));
       return;
     }

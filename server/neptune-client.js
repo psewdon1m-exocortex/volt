@@ -68,7 +68,7 @@ export function createNeptuneClient({ socketPath, projectId, controlTokenFile })
         }
       } catch {
         return { ...lastKnown, installed: lastKnown?.installed ?? null, linked: lastKnown?.linked ?? null,
-          state: "unavailable", version: lastKnown?.version ?? null, error: "Neptune is unreachable; installation state is not confirmed" };
+          state: "unavailable", version: lastKnown?.version ?? null, error: "The backup worker is unreachable; installation state is not confirmed" };
       }
     },
     policy: (method = "GET", body, suffix = "") => {
