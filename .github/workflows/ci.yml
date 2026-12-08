@@ -51,13 +51,12 @@ jobs:
               "$updater_bundle/release-trust/$helper.pem"
           done
           rm -f "$RUNNER_TEMP/volt-ci-updater-private.pem"
-          helper_dir="$RUNNER_TEMP/volt-ci-helpers/neptune"
-          mkdir -p "$helper_dir"
-          helper_version="$(tr -d '[:space:]' < .release/neptune.version)"
-          printf '{}\n' > "$helper_dir/neptune-linux-release-linux-x64.json"
-          printf '{}\n' > "$helper_dir/neptune-linux-release-linux-x64.json.sig.json"
-          : > "$helper_dir/neptune-linux-${helper_version}-linux-x64.tar.gz"
           updater_version="$(tr -d '[:space:]' < .release/servitor.version)"
+          helper_dir="$RUNNER_TEMP/volt-ci-helpers/servitor-backup"
+          mkdir -p "$helper_dir"
+          printf '{}\n' > "$helper_dir/servitor-release-linux-amd64.json"
+          printf '{}\n' > "$helper_dir/servitor-release-linux-amd64.json.sig.json"
+          : > "$helper_dir/servitor-${updater_version}-linux-amd64.tar.gz"
           repository="$GITHUB_REPOSITORY"
           GITHUB_REPOSITORY="$repository" \
             IMAGE_REFERENCE="ghcr.io/${repository,,}" \

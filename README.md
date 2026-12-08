@@ -34,8 +34,9 @@ staged downloads and their signatures before promoting the stable release.
 Volt — локальное зашифрованное хранилище Exocortex и единственный источник значений
 для ссылок `volt://<entry-id>/<value-position>` в Kernel Register.
 
-Production-релиз включает Compose-конфигурацию и pinned-версию локального
-Updater. Проверенный bootstrap размещает их в `/opt/volt`, создаёт
+Production-релиз включает Compose-конфигурацию, закреплённый установщик
+Servitor и подписанный воркер резервирования из того же выпуска.
+Проверенный bootstrap размещает их в `/opt/volt`, создаёт
 root-owned secret-файлы, control token и socket groups и регистрирует `head=volt`.
 Если Kernel установлен на том же VPS, его installer заранее создаёт одноразовый
 root-only handoff; Volt импортирует и удаляет только свой файл, не читая Kernel

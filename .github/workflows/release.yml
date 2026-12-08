@@ -59,7 +59,7 @@ jobs:
         with:
           name: volt-policy-${{ github.sha }}
 
-      - name: Download and verify pinned Updater
+      - name: Verify the pinned Servitor installer and signed backup payload
         env:
           GH_TOKEN: ${{ secrets.RELEASE_READ_TOKEN || secrets.GITHUB_TOKEN }}
         shell: bash
@@ -77,7 +77,7 @@ jobs:
           printf '%s  %s\n' "$(tr -d '[:space:]' < .release/servitor.sha256)" "updater-${updater_version}-install.tar.gz" > .release-inputs/updater-pinned.sha256
           (cd .release-inputs && sha256sum -c updater-pinned.sha256)
           tar -xzf ".release-inputs/updater-${updater_version}-install.tar.gz" -C .release-inputs
-          python3 scripts/known-problems-gate.py --record helpers --command bash scripts/fetch-host-helpers.sh neptune
+          python3 scripts/known-problems-gate.py --record helpers --command bash scripts/fetch-host-helpers.sh
 
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:

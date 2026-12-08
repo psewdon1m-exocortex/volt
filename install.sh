@@ -92,9 +92,9 @@ copy_release_files() {
     for service in updater neptune gryphon; do
       install -m 0644 "$script_dir/updater/release-trust/$service.pem" "$target/updater/release-trust/$service.pem"
     done
-	[ -d "$script_dir/helpers/neptune" ] || fail "release bundle is missing Neptune"
-	install -d -m 0755 "$target/helpers"
-	cp -R "$script_dir/helpers/neptune" "$target/helpers/"
+    [ -d "$script_dir/helpers/servitor-backup" ] || fail "release bundle is missing the signed Servitor backup payload"
+    install -d -m 0755 "$target/helpers"
+    cp -R "$script_dir/helpers/servitor-backup" "$target/helpers/"
   fi
 }
 
@@ -215,9 +215,9 @@ install_release() {
   validate_install
   "$target/updater/install.sh" "$service_id" "$env_file" "$target/updater/updater-linux-amd64"
 	if [ -f /etc/exocortex/updater-kernel.token ] && [ -n "$(get_env KERNEL_URL)" ]; then
-	  updater host configure-kernel --url "$(get_env KERNEL_URL)" --token-file /etc/exocortex/updater-kernel.token
+	  servitor host configure-kernel --url "$(get_env KERNEL_URL)" --token-file /etc/exocortex/updater-kernel.token
 	fi
-  updater neptune install --bundle "$target/helpers/neptune"
+  servitor backup install --payload "$target/helpers/servitor-backup"
   socket_dir=$(get_env UPDATER_SOCKET_DIR); socket_dir=${socket_dir:-/run/exocortex}
   socket_attempt=0
   while [ ! -S "$socket_dir/updater.sock" ] && [ "$socket_attempt" -lt 10 ]; do
@@ -250,12 +250,12 @@ install_release() {
 }
 
 enable_backup() {
-  command -v updater >/dev/null 2>&1 || fail "Updater is not installed; run volt-install first"
+  command -v servitor >/dev/null 2>&1 || fail "Servitor is not installed. Run volt-install first."
   [ -f "$env_file" ] || fail "install Volt first"
   prepare_neptune_mounts
   prepare_updater_token
-  updater register-head "$service_id" "$env_file"
-  updater neptune install --head "$service_id"
+  servitor register-head "$service_id" "$env_file"
+  servitor backup install --payload "$target/helpers/servitor-backup"
   enrollment_code=${NEPTUNE_ENROLLMENT_CODE:-}
   if [ -z "$enrollment_code" ]; then
     printf 'Saturn one-time setup code: ' >&2
@@ -265,7 +265,7 @@ enable_backup() {
     printf '\n' >&2
   fi
   port=$(get_env VOLT_PORT); port=${port:-18184}
-  printf '%s\n' "$enrollment_code" | updater neptune enroll --head "$service_id" --project volt --export-url "http://127.0.0.1:$port/api/v1/internal/neptune/backup"
+  printf '%s\n' "$enrollment_code" | servitor backup enroll --head "$service_id" --project volt --export-url "http://127.0.0.1:$port/api/v1/internal/neptune/backup"
   unset enrollment_code
   printf '%s\n' "Volt recovery ZIP and personal.volt mirror are connected. Manage both schedules in Saturn Synchronization."
 }
