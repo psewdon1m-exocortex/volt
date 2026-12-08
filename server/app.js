@@ -546,7 +546,7 @@ export function createApp({
     }
     response.json({
       installed_version: appVersion,
-      mechanism: "Local Updater / Kernel approved release registry",
+      mechanism: "Local Servitor / Kernel-approved release registry",
       updater,
     });
   });
