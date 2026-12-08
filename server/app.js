@@ -242,7 +242,7 @@ export function createApp({
     const authorized = supplied.length === expected.length
       && supplied.length > 0
       && timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
-    if (!authorized) return next(domainError(401, "UPDATER_UNAUTHORIZED", "A valid Updater token is required"));
+    if (!authorized) return next(domainError(401, "UPDATER_UNAUTHORIZED", "A valid Servitor token is required"));
     next();
   }
 
@@ -345,13 +345,13 @@ export function createApp({
 
   app.head(["/api/v1/internal/neptune/backup", "/api/v1/internal/neptune/mirror"], (request, response, next) => {
     try {
-      if (!neptuneExportTokenFile) throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Neptune export token is not configured");
+      if (!neptuneExportTokenFile) throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Servitor Backup export token is not configured");
       let expected;
       try { expected = readFileSync(neptuneExportTokenFile, "utf8").trim(); }
-      catch { throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Neptune export token is unavailable"); }
+      catch { throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Servitor Backup export token is unavailable"); }
       const supplied = bearerToken(request) ?? "";
       const authorized = supplied.length === expected.length && supplied.length > 0 && timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
-      if (!authorized) throw domainError(401, "NEPTUNE_UNAUTHORIZED", "Invalid Neptune export token");
+      if (!authorized) throw domainError(401, "NEPTUNE_UNAUTHORIZED", "Invalid Servitor Backup export token");
       store.db.prepare("SELECT 1").get();
       response.set("X-Neptune-Ready", "1").status(204).end();
     } catch (error) { next(error); }
@@ -359,13 +359,13 @@ export function createApp({
 
   app.post("/api/v1/internal/neptune/backup", async (request, response, next) => {
     try {
-      if (!neptuneExportTokenFile) throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Neptune export token is not configured");
+      if (!neptuneExportTokenFile) throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Servitor Backup export token is not configured");
       let expected;
       try { expected = readFileSync(neptuneExportTokenFile, "utf8").trim(); }
-      catch { throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Neptune export token is unavailable"); }
+      catch { throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Servitor Backup export token is unavailable"); }
       const supplied = bearerToken(request) ?? "";
       const authorized = supplied.length === expected.length && supplied.length > 0 && timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
-      if (!authorized) throw domainError(401, "NEPTUNE_UNAUTHORIZED", "Invalid Neptune export token");
+      if (!authorized) throw domainError(401, "NEPTUNE_UNAUTHORIZED", "Invalid Servitor Backup export token");
       backupPolicy.assertExportReady();
       const archive = await currentBackup();
       store.audit({ actor: "service:neptune", action: "backup.export" });
@@ -376,13 +376,13 @@ export function createApp({
 
   app.post("/api/v1/internal/neptune/mirror", (request, response, next) => {
     try {
-      if (!neptuneExportTokenFile) throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Neptune export token is not configured");
+      if (!neptuneExportTokenFile) throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Servitor Backup export token is not configured");
       let expected;
       try { expected = readFileSync(neptuneExportTokenFile, "utf8").trim(); }
-      catch { throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Neptune export token is unavailable"); }
+      catch { throw domainError(503, "NEPTUNE_NOT_CONFIGURED", "Servitor Backup export token is unavailable"); }
       const supplied = bearerToken(request) ?? "";
       const authorized = supplied.length === expected.length && supplied.length > 0 && timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
-      if (!authorized) throw domainError(401, "NEPTUNE_UNAUTHORIZED", "Invalid Neptune export token");
+      if (!authorized) throw domainError(401, "NEPTUNE_UNAUTHORIZED", "Invalid Servitor Backup export token");
       backupPolicy.assertExportReady();
       const snapshot = store.createPortableSnapshot();
       store.audit({ actor: "service:neptune", action: "mirror.export", target: "personal.volt" });
@@ -422,7 +422,7 @@ export function createApp({
 
   app.post("/api/v1/internal/updater/restore", requireUpdater, backupUpload.single("file"), (request, response, next) => {
     try {
-      if (!request.file) throw domainError(400, "BACKUP_REQUIRED", "Updater did not provide a Volt backup ZIP");
+      if (!request.file) throw domainError(400, "BACKUP_REQUIRED", "Servitor did not provide a Volt backup ZIP");
       const inspected = parseBackupArchive(request.file.buffer);
       const result = store.restoreBackup(inspected, { actor: "service:updater" });
       response.json({ restored: true, ...result });
@@ -713,7 +713,7 @@ export function createApp({
   app.get("/api/v1/neptune/policy", async (_req, res) => res.json(await backupPolicy.read()));
   app.put("/api/v1/neptune/policy", requireSameOrigin, async (req, res) => res.json(await backupPolicy.mutate(req.body)));
   app.get("/api/v1/neptune/policy/runs", async (_req, res) => res.json(await backupPolicy.runs()));
-  app.post("/api/v1/neptune/policy/runs", requireSameOrigin, (_req, res) => res.status(403).json({ message: "Manual Neptune runs are unavailable; configure the automatic schedule in Settings" }));
+  app.post("/api/v1/neptune/policy/runs", requireSameOrigin, (_req, res) => res.status(403).json({ message: "Manual backup runs are unavailable; configure the automatic schedule in Settings" }));
   app.post("/api/v1/neptune/initialize", requireSameOrigin, async (request, response, next) => {
     try {
       const code = String(request.body?.enrollment_code ?? "").trim();
@@ -728,7 +728,7 @@ export function createApp({
     try {
       if (!updaterClient) throw domainError(503, "UPDATER_NOT_CONFIGURED", "Servitor is not configured");
       const jobId = String(request.params.jobId ?? "");
-      if (!/^neptune-[0-9]+-[a-f0-9]{16}$/.test(jobId)) throw domainError(400, "NEPTUNE_JOB_INVALID", "Neptune initialization job ID is invalid");
+      if (!/^neptune-[0-9]+-[a-f0-9]{16}$/.test(jobId)) throw domainError(400, "NEPTUNE_JOB_INVALID", "Backup initialization job ID is invalid");
       response.json(await updaterClient.neptuneInitialization(jobId));
     } catch (error) { next(error); }
   });
