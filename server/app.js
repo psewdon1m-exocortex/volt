@@ -761,6 +761,7 @@ export function createApp({
         "Content-Type": "application/vnd.exocortex.volt",
         "Content-Disposition": "attachment; filename=\"personal.volt\"",
         "Content-Length": String(vault.byteLength),
+        "Cache-Control": "no-store",
       });
       response.send(vault);
     } catch (error) { next(error); }

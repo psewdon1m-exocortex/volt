@@ -93,6 +93,8 @@ test("personal.volt preserves exact Access Keys without length rules and survive
     copiedStore.close();
 
     assert.throws(() => unlockPortableVault({ filename: portableCopy, accessKey: accessKey.trim() }), /could not be unlocked/);
+    assert.throws(() => unlockPortableVault({ filename: portableCopy, deviceKey, allowDeviceUnlock: true }), /could not be unlocked/);
+    assert.equal(readFileSync(portableCopy).includes(Buffer.from("offline-secret-value")), false);
     assert.throws(() => unlockPortableVault({ filename, accessKey }), /could not be unlocked/);
     assert.equal(unlockPortableVault({ filename, accessKey: nextAccessKey }).unlockedWith, "access-key");
     assert.equal(unlockPortableVault({ filename, deviceKey, allowDeviceUnlock: true }).unlockedWith, "device");

@@ -332,6 +332,18 @@ export class VoltStore {
     const sqlFilename = temporary.replaceAll("'", "''");
     try {
       this.db.exec(`VACUUM INTO '${sqlFilename}'`);
+      const exported = new DatabaseSync(temporary);
+      try {
+        // A portable copy only needs the operator Access Key. Keep the local
+        // device-key wrapper in the server's original vault.
+        if (exported.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'vault_header'").get()) {
+          exported.exec(`PRAGMA secure_delete = ON;
+            UPDATE vault_header SET device_ciphertext = NULL, device_nonce = NULL, device_tag = NULL;
+            VACUUM;`);
+        }
+      } finally {
+        exported.close();
+      }
       return readFileSync(temporary);
     } finally {
       try { unlinkSync(temporary); } catch {}

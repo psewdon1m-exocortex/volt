@@ -164,8 +164,14 @@ test("Neptune exports the exact manual archive format and keeps controls behind 
   const directory = mkdtempSync(path.join(os.tmpdir(), "volt-neptune-test-"));
   const tokenFile = path.join(directory, "export.token");
   writeFileSync(tokenFile, "export-secret\n");
-  const masterKey = randomBytes(32);
-  const store = new VoltStore({ filename: path.join(directory, "volt.sqlite"), masterKey });
+  const accessKey = "correct horse battery staple";
+  const deviceKey = randomBytes(32);
+  const vault = createPortableVault({ filename: path.join(directory, "personal.volt"), accessKey, deviceKey });
+  const { masterKey } = vault;
+  const store = new VoltStore(vault);
+  const secret = "mirror-http-encryption-canary";
+  store.createEntry({ schema: 1, title: "Fixture", projects: [],
+    fields: [{ id: randomUUID(), key: "secret", value: secret, visibility: "secret", generator: null }] });
   let scheduled = null;
   const neptuneClient = {
     status: async () => ({ version: "0.1.0", client_instance_id: "client-test", project: { enabled: false, interval_hours: 24 } }),
@@ -202,11 +208,23 @@ test("Neptune exports the exact manual archive format and keeps controls behind 
   assert.equal(mirrored.status, 200);
   assert.equal(mirrored.headers.get("content-type"), "application/octet-stream");
   assert.match(mirrored.headers.get("content-disposition") ?? "", /personal\.volt/);
-  assert.ok((await mirrored.arrayBuffer()).byteLength > 0);
+  const mirrorBytes = Buffer.from(await mirrored.arrayBuffer());
+  assert.ok(mirrorBytes.byteLength > 0);
+  assert.equal(mirrorBytes.includes(Buffer.from(secret)), false);
   assert.equal((await fetch(`${base}/api/v1/neptune/status`)).status, 401);
 
   const unlocked = await fetch(`${base}/api/v1/session`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ access_key: "correct horse battery staple" }) });
   const cookie = unlocked.headers.getSetCookie()[0].split(";")[0];
+  const downloaded = await fetch(`${base}/api/v1/vault-file`, { headers: { cookie } });
+  assert.equal(downloaded.status, 200);
+  for (const [name, bytes] of [["mirror", mirrorBytes], ["download", Buffer.from(await downloaded.arrayBuffer())],
+                               ["backup", archive.portableSnapshot]]) {
+    assert.equal(bytes.includes(Buffer.from(secret)), false);
+    const filename = path.join(directory, name + ".volt");
+    writeFileSync(filename, bytes);
+    assert.throws(() => unlockPortableVault({ filename, deviceKey, allowDeviceUnlock: true }));
+    assert.equal(unlockPortableVault({ filename, accessKey }).unlockedWith, "access-key");
+  }
   const response = await fetch(`${base}/api/v1/neptune/schedule`, { method: "PUT", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ enabled: true, interval_hours: 6 }) });
   assert.equal(response.status, 426);
   assert.equal(scheduled, null);
